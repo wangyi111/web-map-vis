@@ -63,18 +63,30 @@
 
     let overlay = null;
 
+    // function tileUrlForVar(varName) {
+    //   // TiTiler tiles endpoint:
+    //   // /cog/tiles/{z}/{x}/{y}.png?url=<geotiff_url>&bidx=1&colormap_name=...&rescale=...
+    //   const tifUrl = `data/${varName}.tif`;  // Single-band file
+    //   const params = new URLSearchParams({
+    //     url: tifUrl,
+    //     bidx: "1",                 // Single band: always 1
+    //     colormap_name: cmap.value,
+    //     rescale: rescale.value
+    //   });
+    //   return `/cog/tiles/WebMercatorQuad/{z}/{x}/{y}@1x.png?${params.toString()}`;
+    // }
+
+    const TILES_TOKEN = "9f3a8c1e7b2d4a6c"; // 部署后你会填一个随机字符串
+
     function tileUrlForVar(varName) {
-      // TiTiler tiles endpoint:
-      // /cog/tiles/{z}/{x}/{y}.png?url=<geotiff_url>&bidx=1&colormap_name=...&rescale=...
-      const tifUrl = `data/${varName}.tif`;  // Single-band file
       const params = new URLSearchParams({
-        url: tifUrl,
-        bidx: "1",                 // Single band: always 1
         colormap_name: cmap.value,
-        rescale: rescale.value
+        rescale: rescale.value,
+        token: TILES_TOKEN
       });
-      return `/cog/tiles/WebMercatorQuad/{z}/{x}/{y}@1x.png?${params.toString()}`;
+      return `/tiles/${varName}/{z}/{x}/{y}.png?${params.toString()}`;
     }
+
 
     function setOverlay() {
       opv.textContent = Number(opacity.value).toFixed(2);
@@ -87,7 +99,8 @@
     }
 
     async function init() {
-      const vars = await fetch("/map/variables.json").then(r => r.json());
+      // const vars = await fetch("/static/variables.json").then(r => r.json());
+      const vars = await fetch("/variables.json").then(r => r.json());
 
       for (const name of vars) {
         const opt = document.createElement("option");

@@ -3,3 +3,7 @@ uvicorn
 titiler.core
 rasterio
 starlette
+numpy
+rio-tiler
+morecantile
+pillow
