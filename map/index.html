@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Weather Prototype</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; display:flex; flex-direction:column; align-items:center; }
+    #bar {
+      display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:center;
+      padding:10px 12px; border-bottom:1px solid #eee; width:100%;
+    }
+    /* #map { height: calc(100vh - 56px); } */
+    #map { width: 700px; height: 420px; border: 1px solid #ddd; margin-top:20px; }
+
+    label { font-size: 14px; }
+    select, input { padding:6px 8px; }
+    small { color:#666; }
+  </style>
+</head>
+<body>
+  <div id="bar">
+    <label>Copernicus-Embed-025deg:</label>
+    <select id="varSelect"></select>
+
+    <label>Opacity:</label>
+    <input id="opacity" type="range" min="0" max="1" step="0.05" value="0.7" />
+    <span id="opv">0.70</span>
+
+    <label>Colormap:</label>
+    <select id="cmap">
+      <option value="viridis">viridis</option>
+      <option value="plasma">plasma</option>
+      <option value="magma">magma</option>
+      <option value="inferno">inferno</option>
+      <option value="turbo">turbo</option>
+    </select>
+
+    <label>Rescale (min,max):</label>
+    <input id="rescale" value="-1,1" size="8" />
+    <small>(Adjust range per variable to avoid all black/white)</small>
+  </div>
+
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map('map').setView([20, 0], 2);
+
+    // Base map
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 8,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    const sel = document.getElementById("varSelect");
+    const opacity = document.getElementById("opacity");
+    const opv = document.getElementById("opv");
+    const cmap = document.getElementById("cmap");
+    const rescale = document.getElementById("rescale");
+
+    let overlay = null;
+
+    function tileUrlForVar(varName) {
+      // TiTiler tiles endpoint:
+      // /cog/tiles/{z}/{x}/{y}.png?url=<geotiff_url>&bidx=1&colormap_name=...&rescale=...
+      const tifUrl = `data/${varName}.tif`;  // Single-band file
+      const params = new URLSearchParams({
+        url: tifUrl,
+        bidx: "1",                 // Single band: always 1
+        colormap_name: cmap.value,
+        rescale: rescale.value
+      });
+      return `/cog/tiles/WebMercatorQuad/{z}/{x}/{y}@1x.png?${params.toString()}`;
+    }
+
+    function setOverlay() {
+      opv.textContent = Number(opacity.value).toFixed(2);
+
+      const varName = sel.value;
+      const url = tileUrlForVar(varName);
+
+      if (overlay) overlay.remove();
+      overlay = L.tileLayer(url, { opacity: Number(opacity.value), maxZoom: 8 }).addTo(map);
+    }
+
+    async function init() {
+      const vars = await fetch("/map/variables.json").then(r => r.json());
+
+      for (const name of vars) {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        sel.appendChild(opt);
+      }
+
+      sel.addEventListener("change", setOverlay);
+      opacity.addEventListener("input", setOverlay);
+      cmap.addEventListener("change", setOverlay);
+      rescale.addEventListener("change", setOverlay);
+
+      setOverlay();
+    }
+
+    init();
+  </script>
+</body>
+</html>

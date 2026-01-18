@@ -1,0 +1,4 @@
+data/global_768.tif
+.venv/
+__pycache__/
+*.pyc
